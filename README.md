@@ -1,72 +1,79 @@
 <div align="center">
 
-<img src="electron/assets/icon.png" alt="Matter" width="96" />
+<img src="electron/assets/icon.png" alt="Matter" width="92" />
 
 <h1>Matter</h1>
 
-<p><strong>Ultra-minimalist multi-terminal desktop platform for orchestrating parallel CLI coding agents.</strong></p>
+<p><em>A frameless war room for running parallel CLI coding agents side by side — with Git worktree isolation, live swarm chat, and a shared blackboard.</em></p>
 
 <p>
-  <a href="#system-architecture">Architecture</a>
+  <a href="#the-four-war-room-primitives">Primitives</a>
   &nbsp;&middot;&nbsp;
-  <a href="#core-capabilities">Capabilities</a>
+  <a href="#daemon--desktop-architecture">Architecture</a>
   &nbsp;&middot;&nbsp;
   <a href="#agent-bridge-cli">agent-bridge CLI</a>
   &nbsp;&middot;&nbsp;
   <a href="#keyboard-shortcuts">Shortcuts</a>
   &nbsp;&middot;&nbsp;
-  <a href="#getting-started--packaging">Setup &amp; Build</a>
+  <a href="#run--package">Run &amp; Package</a>
 </p>
 
 </div>
 
+```text
+┌───────────────────────────────────────────────────────────────────────────────┐
+│  MATTER   [ ● Gemini · wt/auth ]  [ ● Claude · wt/api ]   ● 2 Online   ⚡Auto │
+├───────────────────────────────────────┬───────────────────────────────────────┤
+│  $ gemini --yolo                      │  SWARM CHAT                           │
+│  > Implementing JWT refresh guard...  │  You     : @Claude sync /api/auth DTO │
+│  > Locked src/auth/tokens.ts          │  Claude  : Received. Updating schema. │
+│  > @Claude auth payload contract set  │  Gemini  : Posted contract to board.  │
+├───────────────────────────────────────┴───────────────────────────────────────┤
+│  HUD (Ctrl+J) >  [ Allow (1) ]  [ Always (2) ]  [ Enter ]  [ Stop ]    Send   │
+└───────────────────────────────────────────────────────────────────────────────┘
+```
+
 ---
 
-Running Gemini CLI, Claude Code, Antigravity, or custom agent scripts across five separate terminal tabs breaks down fast: agents collide on the same files, stall waiting on interactive `(y/n)` prompts, and have no way to talk to each other. **Matter (`v1.1.0`)** unifies them inside a frameless **Electron + React + xterm.js** desktop workspace backed by a **Node PTY & Inter-Agent Coordination Daemon**.
+Juggling Gemini CLI, Claude Code, Antigravity, and custom scripts across loose terminal windows falls apart the moment two agents edit the same file or stall on an interactive `(y/n)` menu. **Matter (`v1.1.0`)** wraps them in an ultra-minimalist **Electron 34 + React 18 + xterm.js** desktop canvas powered by an Express/WebSocket **`node-pty`** coordination daemon.
 
-## System Architecture
+## The Four War-Room Primitives
+
+1. **Zero-Collision Git Worktrees (`worktree-manager.ts`)** — Spawn each agent inside its own isolated Git worktree and branch so parallel edits never trigger index locks or clobber each other's changes.
+2. **Bidirectional Swarm Group Chat (`AgentGroupChat.tsx`)** — Talk to one agent or broadcast to the entire room. Your prompts pipe straight into target PTY stdin, while raw terminal output is stripped of ANSI escape clutter and rendered as clean message cards with copyable code blocks. Mention `@AgentName` and Matter relays between agents autonomously.
+3. **Sub-150ms Auto-Approval & Floating HUD (`ZenPromptHUD.tsx`)** — Toggle `Auto-Allow` to resolve interactive arrow-select permission menus and `(y/n)` prompts automatically, or drive terminals from the bottom-center glass HUD (`Ctrl+J`) with command history and one-click control chips.
+4. **Shared Blackboard & File Locks (`blackboard.ts`)** — Agents coordinate contracts, claim tasks, and acquire/release exclusive file locks directly from inside their own shell via `agent-bridge`.
+
+## Daemon & Desktop Architecture
 
 ```mermaid
 flowchart LR
-  subgraph Desktop["Electron 34 Frameless Shell"]
-    UI["React 18 + xterm.js Client<br/>Split Grid · Swarm Chat · Zen HUD · Blackboard"]
-  end
-
+  Shell["Electron 34 Frameless App<br/>React 18 · xterm.js · Split Grid · Swarm Chat"]
   subgraph Daemon["server/ — Express + WebSocket + node-pty"]
-    PTY["pty-manager.ts<br/>Interactive Agent Shells"]
+    PTY["pty-manager.ts<br/>Interactive Agent PTYs"]
     Bus["message-bus.ts<br/>@Mention Relay & Broadcast"]
-    Board["blackboard.ts<br/>Shared KV & Exclusive File Locks"]
+    Board["blackboard.ts<br/>Shared KV & Exclusive Locks"]
     WT["worktree-manager.ts<br/>Isolated Git Worktrees"]
   end
+  Bridge["agent-bridge CLI<br/>(Called Inside Agent PTYs)"]
 
-  CLI["agent-bridge CLI<br/>(Invoked Inside Agent PTYs)"]
-
-  UI <-->|HTTP /api & WS /ws| Daemon
-  CLI <--> Daemon
+  Shell <-->|/api & /ws| Daemon
+  Bridge <--> Daemon
   PTY --> WT
 ```
 
-## Core Capabilities
-
-- **Frameless Hairline Split Canvas** — 38px native draggable titlebar with live agent health count, drag-and-drop tabs with branch tags, and edge-to-edge 1px hairline layouts (`1x Focus`, `2x Split`, `Adaptive Grid`).
-- **Bidirectional Swarm Group Chat (`AgentGroupChat.tsx`)** — Message any agent (or broadcast to all) from a shared chat stream; prompts pipe directly to target PTY stdin, while agent output is stripped of ANSI escape noise and rendered as clean message cards with syntax-highlighted code blocks. Mentioning `@AgentName` autonomously relays context between agents.
-- **Autonomous Auto-Approval Engine** — Detects interactive arrow-select permission menus and `(y/n)` confirmation prompts and resolves them in `< 150ms` when `Auto-Allow` is toggled on.
-- **Git Worktree Isolation (`worktree-manager.ts`)** — Spawns parallel agents onto isolated Git worktrees and branches so concurrent edits never fight over index locks or working-tree state.
-- **Floating Command HUD (`ZenPromptHUD.tsx`)** — Bottom-center translucent glass prompt bar (`Ctrl+J`) with command history and one-click control chips (`Allow`, `Always Allow`, `Enter`, `Stop`).
-- **Shared Blackboard & File Locks (`blackboard.ts`)** — Agents publish shared contracts, claim tasks, and acquire/release exclusive file locks directly from their own terminal via `agent-bridge`.
-
 ## `agent-bridge` CLI
 
-Available inside every spawned terminal session (`server/bin/agent-bridge.js`):
+Available inside every spawned terminal (`server/bin/agent-bridge.js`):
 
 | Command | Action |
 | :--- | :--- |
-| `agent-bridge prompt --to <agentId> "<prompt>"` | Pipe a prompt into a peer agent's stdin and log it on the bus |
+| `agent-bridge prompt --to <agentId> "<prompt>"` | Type directly into a peer agent's stdin and log to the bus |
 | `agent-bridge send --to <agentId> "<msg>"` | Send a direct message to another agent |
-| `agent-bridge broadcast "<msg>"` | Broadcast a status update to all active agents |
-| `agent-bridge lock <path>` / `unlock <path>` / `locks` | Acquire, release, or inspect exclusive resource locks |
-| `agent-bridge task claim <id>` / `complete <id>` | Coordinate work items on the shared task board |
-| `agent-bridge blackboard set <key> <val>` / `get <key>` | Share structured state and interface contracts across agents |
+| `agent-bridge broadcast "<msg>"` | Broadcast an update to all active agents |
+| `agent-bridge lock <path>` / `unlock <path>` / `locks` | Acquire, release, or inspect exclusive file locks |
+| `agent-bridge task claim <id>` / `complete <id>` | Claim and finish shared tasks |
+| `agent-bridge blackboard set <key> <val>` / `get <key>` | Publish or read shared interface contracts |
 
 ## Keyboard Shortcuts
 
@@ -74,41 +81,28 @@ Available inside every spawned terminal session (`server/bin/agent-bridge.js`):
 | :--- | :--- |
 | `Ctrl + 1` – `Ctrl + 9` | Switch active agent tab |
 | `Ctrl + K` | Open Command Palette |
-| `Ctrl + N` | Spawn New Agent Terminal |
-| `Ctrl + P` | Launch Preset Swarm |
-| `Ctrl + B` | Toggle Activity / Zen Drawer |
-| `Ctrl + J` | Focus Floating Command HUD |
+| `Ctrl + N` / `Ctrl + P` | Spawn New Agent / Launch Preset Swarm |
+| `Ctrl + B` / `Ctrl + J` | Toggle Activity Drawer / Focus Floating Command HUD |
 | `Ctrl + Shift + Y` | Global Auto-Approve across active terminals |
 
-## Getting Started & Packaging
-
-### Development
+## Run & Package
 
 ```bash
 git clone https://github.com/kurtstanleydev/Matter.git
 cd Matter
 npm run install:all
 
-# Launch full native Electron desktop app + PTY server + Vite client:
-npm run desktop:dev
-
-# Or run web client (:5173) + PTY daemon (:3001) in browser:
-npm run dev
+npm run desktop:dev     # Full Electron desktop app + PTY daemon + Vite client
+npm run dev             # Browser client (:5173) + PTY daemon (:3001)
+npm test                # Server test suite (bus, pty, worktree)
 ```
 
-### Build, Test & Distribute
+Build native installers locally or push a tag (`git tag v1.2.0 && git push origin v1.2.0`) to trigger automated Windows/macOS/Linux GitHub Releases via [`.github/workflows/release.yml`](.github/workflows/release.yml):
 
 ```bash
-npm test                 # Run server unit tests (bus, pty, worktree)
-npm run build            # Compile server TypeScript and bundle React client
-npm run build:desktop    # Unpacked local desktop binary -> release/
-npm run package:win      # Windows NSIS installer + Portable .exe
-npm run package:mac      # macOS .dmg + .zip
-npm run package:linux    # Linux .AppImage + .deb
+npm run package:win     # Windows NSIS installer + Portable .exe
+npm run package:mac     # macOS .dmg + .zip
+npm run package:linux   # Linux .AppImage + .deb
 ```
-
-Pushing a semantic version tag (`git tag v1.2.0 && git push origin v1.2.0`) triggers [`.github/workflows/release.yml`](.github/workflows/release.yml) to build and publish cross-platform GitHub Release binaries automatically.
-
-## License
 
 MIT License.
