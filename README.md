@@ -1,10 +1,6 @@
 <div align="center">
 
-<img src="electron/assets/icon.png" alt="Matter" width="92" />
-
-<h1>Matter</h1>
-
-<p><em>A frameless war room for running parallel CLI coding agents side by side — with Git worktree isolation, live swarm chat, and a shared blackboard.</em></p>
+<img src=".github/readme-banner.svg" alt="Matter — Multi-Terminal AI Agent War Room" width="100%" />
 
 <p>
   <a href="#the-four-war-room-primitives">Primitives</a>
@@ -19,19 +15,6 @@
 </p>
 
 </div>
-
-```text
-┌───────────────────────────────────────────────────────────────────────────────┐
-│  MATTER   [ ● Gemini · wt/auth ]  [ ● Claude · wt/api ]   ● 2 Online   ⚡Auto │
-├───────────────────────────────────────┬───────────────────────────────────────┤
-│  $ gemini --yolo                      │  SWARM CHAT                           │
-│  > Implementing JWT refresh guard...  │  You     : @Claude sync /api/auth DTO │
-│  > Locked src/auth/tokens.ts          │  Claude  : Received. Updating schema. │
-│  > @Claude auth payload contract set  │  Gemini  : Posted contract to board.  │
-├───────────────────────────────────────┴───────────────────────────────────────┤
-│  HUD (Ctrl+J) >  [ Allow (1) ]  [ Always (2) ]  [ Enter ]  [ Stop ]    Send   │
-└───────────────────────────────────────────────────────────────────────────────┘
-```
 
 ---
 
